@@ -1579,6 +1579,23 @@
         scroll-behavior: auto !important;
       }
     }
+
+    /* --- Encuesta cerrada: preguntas visibles, sin interacción --- */
+    .encuesta-cerrada :is(button, input, textarea, select, label) {
+      pointer-events: none;
+      cursor: default;
+    }
+    .encuesta-cerrada .opt-btn:disabled {
+      opacity: 1;
+      background: var(--fondo);
+      border-style: solid;
+      color: var(--texto);
+    }
+    .encuesta-cerrada :is(textarea, input):disabled {
+      opacity: 1;
+      color: var(--texto-suave);
+      background: var(--fondo);
+    }
   </style>
 </head>
 <body>
@@ -1649,7 +1666,7 @@
         <span class="icono" aria-hidden="true">lock</span>
         <div>
           <strong>La encuesta está cerrada</strong>
-          <p>El período de respuesta finalizó y ya no se reciben nuevas respuestas. ¡Gracias a todas las personas que participaron!</p>
+          <p>El período de respuesta finalizó y ya no se reciben nuevas respuestas. Las preguntas quedan publicadas solo como referencia. ¡Gracias a todas las personas que participaron!</p>
         </div>
       </div>
 
@@ -2508,16 +2525,29 @@
     });
 
     function mostrarEncuestaCerrada() {
+      // Se muestran las preguntas originales como registro, pero sin poder responderlas.
+      renderAllQuestions();
       document.getElementById("aviso-encuesta-cerrada").hidden = false;
-      [
-        "btn-toggle-view-mode",
-        "aviso-proposito",
-        "clima-survey-form"
-      ].forEach((id) => {
+
+      ["btn-toggle-view-mode", "wizard-nav-controls", "aviso-p7-origen"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.hidden = true;
       });
       document.querySelectorAll(".barra-progreso-sticky").forEach((el) => { el.hidden = true; });
+
+      const form = document.getElementById("clima-survey-form");
+      // Todos los bloques y todas las preguntas condicionales a la vista
+      form.querySelectorAll(".panel, .conditional-card").forEach((el) => el.classList.remove("hidden"));
+
+      form.classList.add("encuesta-cerrada");
+      form.setAttribute("aria-disabled", "true");
+      form.querySelectorAll("button, input, textarea, select").forEach((el) => { el.disabled = true; });
+      form.addEventListener("submit", (e) => e.preventDefault());
+
+      const btnSubmit = document.getElementById("btn-submit-final");
+      if (btnSubmit) {
+        btnSubmit.innerHTML = '<span class="icono" aria-hidden="true">lock</span> Encuesta cerrada';
+      }
     }
 
     function renderAllQuestions() {
