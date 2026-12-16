@@ -1644,6 +1644,15 @@
         </div>
       </section>
 
+      <!-- AVISO DE ENCUESTA CERRADA (se muestra cuando ENCUESTA_CERRADA = true) -->
+      <div class="aviso aviso--alerta" id="aviso-encuesta-cerrada" role="status" hidden>
+        <span class="icono" aria-hidden="true">lock</span>
+        <div>
+          <strong>La encuesta está cerrada</strong>
+          <p>El período de respuesta finalizó y ya no se reciben nuevas respuestas. ¡Gracias a todas las personas que participaron!</p>
+        </div>
+      </div>
+
       <!-- CAJA DE PROPÓSITO (.aviso--info del sistema de diseño · visible solo en Bloque 1) -->
       <div class="aviso aviso--info" id="aviso-proposito" role="region" aria-label="Propósito de la encuesta">
         <span class="icono" aria-hidden="true">info</span>
@@ -2440,6 +2449,9 @@
     })();
 
     /* --- 3. Lógica del Cuestionario FO-SGC-05-IDI.11 --- */
+    // Cierre de la encuesta: en true oculta el formulario y no envía nada al backend.
+    // Para reabrirla, volver a false (y reabrir también doPost en apps-script.gs).
+    const ENCUESTA_CERRADA = true;
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmqfJ-rwZYMtW5tmtTK4nVznR2PqX9G_s-fU5cg__q02LoTzwB6YDjPajkjpMOxDWCoA/exec";
     const STORAGE_DRAFT_KEY = "borrador_clima_sp_2026_v1";
     const STORAGE_DB_KEY = "respuestas_clima_sp_2026";
@@ -2483,6 +2495,10 @@
     };
 
     document.addEventListener("DOMContentLoaded", () => {
+      if (ENCUESTA_CERRADA) {
+        mostrarEncuestaCerrada();
+        return;
+      }
       renderAllQuestions();
       bindEvents();
       restaurarBorradorLocal();
@@ -2490,6 +2506,19 @@
       actualizarCondicionales();
       actualizarProgresoGlobal();
     });
+
+    function mostrarEncuestaCerrada() {
+      document.getElementById("aviso-encuesta-cerrada").hidden = false;
+      [
+        "btn-toggle-view-mode",
+        "aviso-proposito",
+        "clima-survey-form"
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+      document.querySelectorAll(".barra-progreso-sticky").forEach((el) => { el.hidden = true; });
+    }
 
     function renderAllQuestions() {
       const cat = window.CLIMA_SP_SCHEMA.catalogos;
@@ -3655,6 +3684,7 @@
 
     async function onSubmitForm(e) {
       e.preventDefault();
+      if (ENCUESTA_CERRADA) return;
 
       for (let b = 1; b <= 6; b++) {
         if (!validarBloque(b)) {
@@ -3754,7 +3784,7 @@
     }
 
     async function sincronizarColaPendiente() {
-      if (!SCRIPT_URL || !navigator.onLine) return;
+      if (ENCUESTA_CERRADA || !SCRIPT_URL || !navigator.onLine) return;
       try {
         const q = JSON.parse(localStorage.getItem(STORAGE_QUEUE_KEY) || "[]");
         if (q.length === 0) return;

@@ -13,6 +13,9 @@
  * ============================================================================
  */
 
+// Cierre de la encuesta: en true, doPost rechaza toda respuesta nueva sin escribir en la planilla.
+const ENCUESTA_CERRADA = true;
+
 const SHEET_RESP = "Respuestas_Clima_SP_2026";
 const SHEET_RESUMEN = "Resumen_Operativo";
 const SHEET_TOKENS = "Tokens_Participacion"; // Desacoplado de las respuestas (Fase 3.2.a)
@@ -168,6 +171,11 @@ function obtenerSelloRedondeadoServidor() {
  * Endpoint POST: recibe una respuesta desde index.html y la inserta en Google Sheets
  */
 function doPost(e) {
+  if (ENCUESTA_CERRADA) {
+    return ContentService.createTextOutput(
+      JSON.stringify({ status: "closed", message: "La encuesta está cerrada y no recibe nuevas respuestas." })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
   try {
